@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="HrDomain/HrDomain.csproj" />
+  <Project Path="OP lab8/OP lab8.csproj" />
+</Solution>
