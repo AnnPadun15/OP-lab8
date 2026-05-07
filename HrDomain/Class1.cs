@@ -1,4 +1,4 @@
-﻿namespace HrDepartment.Domain
+namespace HrDepartment.Domain
 {
     public interface IPrintable
     {
@@ -28,7 +28,7 @@
 
         public string GetFullName()
         {
-            return $"{FirstName} {LastName}";
+            return FirstName + " " + LastName;
         }
     }
 
@@ -111,7 +111,9 @@
 
         public string GetInfo()
         {
-            return $"Посада: {Title}, Годин/місяць: {WorkingHoursPerMonth}, Зарплата: {Salary}";
+            return "Посада: " + Title +
+                   ", Годин/місяць: " + WorkingHoursPerMonth +
+                   ", Зарплата: " + Salary;
         }
     }
 
@@ -170,7 +172,7 @@
 
         public string GetInfo()
         {
-            return $"Підрозділ: {Name}, Працівників: {_employees.Count}";
+            return "Підрозділ: " + Name + ", Працівників: " + _employees.Count;
         }
     }
 
@@ -242,7 +244,9 @@
 
         public string GetInfo()
         {
-            return $"Проєкт: {Name}, Бюджет: {Budget}, Учасників: {_participants.Count}";
+            return "Проєкт: " + Name +
+                   ", Бюджет: " + Budget +
+                   ", Учасників: " + _participants.Count;
         }
     }
 
@@ -266,28 +270,57 @@
             Position position,
             int workExperienceYears) : base(firstName, lastName)
         {
-            PayrollAccount = payrollAccount ?? throw new ArgumentNullException(nameof(payrollAccount));
-            EmployeeFile = employeeFile ?? throw new ArgumentNullException(nameof(employeeFile));
-            Department = department ?? throw new ArgumentNullException(nameof(department));
-            Position = position ?? throw new ArgumentNullException(nameof(position));
+            if (payrollAccount == null)
+            {
+                throw new ArgumentNullException(nameof(payrollAccount));
+            }
+
+            if (employeeFile == null)
+            {
+                throw new ArgumentNullException(nameof(employeeFile));
+            }
+
+            if (department == null)
+            {
+                throw new ArgumentNullException(nameof(department));
+            }
+
+            if (position == null)
+            {
+                throw new ArgumentNullException(nameof(position));
+            }
 
             if (workExperienceYears < 0)
             {
                 throw new ArgumentException("Стаж не може бути від'ємним.");
             }
 
+            PayrollAccount = payrollAccount;
+            EmployeeFile = employeeFile;
+            Department = department;
+            Position = position;
             WorkExperienceYears = workExperienceYears;
             _projects = new List<Project>();
         }
 
         public void ChangePosition(Position position)
         {
-            Position = position ?? throw new ArgumentNullException(nameof(position));
+            if (position == null)
+            {
+                throw new ArgumentNullException(nameof(position));
+            }
+
+            Position = position;
         }
 
         public void ChangeDepartment(Department department)
         {
-            Department = department ?? throw new ArgumentNullException(nameof(department));
+            if (department == null)
+            {
+                throw new ArgumentNullException(nameof(department));
+            }
+
+            Department = department;
         }
 
         public void ChangeWorkExperience(int years)
@@ -327,7 +360,14 @@
 
         public decimal GetTotalProjectsBudget()
         {
-            return _projects.Sum(project => project.Budget);
+            decimal total = 0;
+
+            foreach (Project project in _projects)
+            {
+                total += project.Budget;
+            }
+
+            return total;
         }
 
         public decimal GetProfitabilityRatio()
@@ -344,14 +384,18 @@
 
         public string GetInfo()
         {
-            return $"Працівник: {GetFullName()}, Посада: {Position.Title}, Підрозділ: {Department.Name}, Рахунок: {PayrollAccount.AccountNumber}, Стаж: {WorkExperienceYears}";
+            return "Працівник: " + GetFullName() +
+                   ", Посада: " + Position.Title +
+                   ", Підрозділ: " + Department.Name +
+                   ", Рахунок: " + PayrollAccount.AccountNumber +
+                   ", Стаж: " + WorkExperienceYears;
         }
     }
 
     public class SearchCriteria
     {
-        public string? LastName { get; set; }
-        public string? AccountNumber { get; set; }
+        public string LastName { get; set; }
+        public string AccountNumber { get; set; }
     }
 
     public class HrService
@@ -381,9 +425,12 @@
                 throw new ArgumentNullException(nameof(department));
             }
 
-            if (_departments.Any(item => item.Name.Equals(department.Name, StringComparison.OrdinalIgnoreCase)))
+            foreach (Department item in _departments)
             {
-                throw new InvalidOperationException("Підрозділ з такою назвою вже існує.");
+                if (item.Name.Equals(department.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("Підрозділ з такою назвою вже існує.");
+                }
             }
 
             _departments.Add(department);
@@ -396,9 +443,12 @@
                 throw new ArgumentNullException(nameof(position));
             }
 
-            if (_positions.Any(item => item.Title.Equals(position.Title, StringComparison.OrdinalIgnoreCase)))
+            foreach (Position item in _positions)
             {
-                throw new InvalidOperationException("Посада з такою назвою вже існує.");
+                if (item.Title.Equals(position.Title, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("Посада з такою назвою вже існує.");
+                }
             }
 
             _positions.Add(position);
@@ -411,9 +461,12 @@
                 throw new ArgumentNullException(nameof(project));
             }
 
-            if (_projects.Any(item => item.Name.Equals(project.Name, StringComparison.OrdinalIgnoreCase)))
+            foreach (Project item in _projects)
             {
-                throw new InvalidOperationException("Проєкт з такою назвою вже існує.");
+                if (item.Name.Equals(project.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("Проєкт з такою назвою вже існує.");
+                }
             }
 
             _projects.Add(project);
@@ -426,9 +479,14 @@
                 throw new ArgumentNullException(nameof(employee));
             }
 
-            if (_employees.Any(item => item.PayrollAccount.AccountNumber.Equals(employee.PayrollAccount.AccountNumber, StringComparison.OrdinalIgnoreCase)))
+            foreach (Employee item in _employees)
             {
-                throw new InvalidOperationException("Працівник з таким номером рахунку вже існує.");
+                if (item.PayrollAccount.AccountNumber.Equals(
+                    employee.PayrollAccount.AccountNumber,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("Працівник з таким номером рахунку вже існує.");
+                }
             }
 
             _employees.Add(employee);
@@ -437,24 +495,18 @@
 
         public void RemoveEmployee(string accountNumber)
         {
-            if (string.IsNullOrWhiteSpace(accountNumber))
-            {
-                throw new ArgumentException("Номер рахунку не може бути порожнім.");
-            }
-
-            string normalizedAccountNumber = accountNumber.Trim();
-
-            Employee? employee = _employees.FirstOrDefault(item =>
-                item.PayrollAccount.AccountNumber.Equals(normalizedAccountNumber, StringComparison.OrdinalIgnoreCase));
-
-            if (employee == null)
-            {
-                throw new InvalidOperationException("Працівника не знайдено.");
-            }
+            Employee employee = GetEmployeeByAccount(accountNumber);
 
             employee.Department.RemoveEmployee(employee);
 
-            foreach (Project project in employee.Projects.ToList())
+            List<Project> projectsToRemove = new List<Project>();
+
+            foreach (Project project in employee.Projects)
+            {
+                projectsToRemove.Add(project);
+            }
+
+            foreach (Project project in projectsToRemove)
             {
                 project.RemoveParticipant(employee);
                 employee.RemoveProject(project);
@@ -488,30 +540,53 @@
 
             string normalizedAccountNumber = accountNumber.Trim();
 
-            Employee? employee = _employees.FirstOrDefault(item =>
-                item.PayrollAccount.AccountNumber.Equals(normalizedAccountNumber, StringComparison.OrdinalIgnoreCase));
-
-            if (employee == null)
+            foreach (Employee item in _employees)
             {
-                throw new InvalidOperationException("Працівника не знайдено.");
+                if (item.PayrollAccount.AccountNumber.Equals(
+                    normalizedAccountNumber,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return item;
+                }
             }
 
-            return employee;
+            throw new InvalidOperationException("Працівника не знайдено.");
         }
 
         public List<Employee> GetEmployeesSortedByFirstName()
         {
-            return _employees.OrderBy(item => item.FirstName).ToList();
+            List<Employee> result = new List<Employee>(_employees);
+
+            result.Sort(delegate (Employee a, Employee b)
+            {
+                return a.FirstName.CompareTo(b.FirstName);
+            });
+
+            return result;
         }
 
         public List<Employee> GetEmployeesSortedByLastName()
         {
-            return _employees.OrderBy(item => item.LastName).ToList();
+            List<Employee> result = new List<Employee>(_employees);
+
+            result.Sort(delegate (Employee a, Employee b)
+            {
+                return a.LastName.CompareTo(b.LastName);
+            });
+
+            return result;
         }
 
         public List<Employee> GetEmployeesSortedBySalary()
         {
-            return _employees.OrderByDescending(item => item.Position.Salary).ToList();
+            List<Employee> result = new List<Employee>(_employees);
+
+            result.Sort(delegate (Employee a, Employee b)
+            {
+                return b.Position.Salary.CompareTo(a.Position.Salary);
+            });
+
+            return result;
         }
 
         public List<Employee> GetEmployeesByDepartment(string departmentName)
@@ -523,37 +598,75 @@
 
             string normalizedDepartmentName = departmentName.Trim();
 
-            Department? department = _departments.FirstOrDefault(item =>
-                item.Name.Equals(normalizedDepartmentName, StringComparison.OrdinalIgnoreCase));
-
-            if (department == null)
+            foreach (Department department in _departments)
             {
-                throw new InvalidOperationException("Підрозділ не знайдено.");
+                if (department.Name.Equals(
+                    normalizedDepartmentName,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    List<Employee> result = new List<Employee>();
+
+                    foreach (Employee employee in department.Employees)
+                    {
+                        result.Add(employee);
+                    }
+
+                    return result;
+                }
             }
 
-            return department.Employees.ToList();
+            throw new InvalidOperationException("Підрозділ не знайдено.");
         }
 
         public List<Employee> GetDepartmentEmployeesSortedByPosition(string departmentName)
         {
-            return GetEmployeesByDepartment(departmentName)
-                .OrderBy(item => item.Position.Title)
-                .ToList();
+            List<Employee> result = GetEmployeesByDepartment(departmentName);
+
+            result.Sort(delegate (Employee a, Employee b)
+            {
+                return a.Position.Title.CompareTo(b.Position.Title);
+            });
+
+            return result;
         }
 
         public List<Employee> GetDepartmentEmployeesSortedByProjectBudget(string departmentName)
         {
-            return GetEmployeesByDepartment(departmentName)
-                .OrderByDescending(item => item.GetTotalProjectsBudget())
-                .ToList();
+            List<Employee> result = GetEmployeesByDepartment(departmentName);
+
+            result.Sort(delegate (Employee a, Employee b)
+            {
+                return b.GetTotalProjectsBudget().CompareTo(a.GetTotalProjectsBudget());
+            });
+
+            return result;
         }
 
         public List<Position> GetTop5AttractivePositions()
         {
-            return _positions
-                .OrderByDescending(item => item.GetAttractivenessRatio())
-                .Take(5)
-                .ToList();
+            List<Position> sortedPositions = new List<Position>(_positions);
+
+            sortedPositions.Sort(delegate (Position a, Position b)
+            {
+                return b.GetAttractivenessRatio().CompareTo(a.GetAttractivenessRatio());
+            });
+
+            List<Position> result = new List<Position>();
+
+            int count = 0;
+
+            foreach (Position position in sortedPositions)
+            {
+                if (count >= 5)
+                {
+                    break;
+                }
+
+                result.Add(position);
+                count++;
+            }
+
+            return result;
         }
 
         public Employee GetMostProfitableEmployeeByPosition(string positionTitle)
@@ -565,69 +678,123 @@
 
             string normalizedPositionTitle = positionTitle.Trim();
 
-            List<Employee> employees = _employees
-                .Where(item => item.Position.Title.Equals(normalizedPositionTitle, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            List<Employee> employeesByPosition = new List<Employee>();
 
-            if (!employees.Any())
+            foreach (Employee item in _employees)
+            {
+                if (item.Position.Title.Equals(
+                    normalizedPositionTitle,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    employeesByPosition.Add(item);
+                }
+            }
+
+            if (employeesByPosition.Count == 0)
             {
                 throw new InvalidOperationException("На цій посаді працівників не знайдено.");
             }
 
-            return employees
-                .OrderByDescending(item => item.GetProfitabilityRatio())
-                .First();
+            employeesByPosition.Sort(delegate (Employee a, Employee b)
+            {
+                return b.GetProfitabilityRatio().CompareTo(a.GetProfitabilityRatio());
+            });
+
+            return employeesByPosition[0];
         }
 
         public List<Employee> SearchEmployees(string keyword)
         {
+            List<Employee> result = new List<Employee>();
+
             if (string.IsNullOrWhiteSpace(keyword))
             {
-                return new List<Employee>();
+                return result;
             }
 
             string value = keyword.Trim().ToLower();
 
-            return _employees.Where(item =>
-                    item.FirstName.ToLower().Contains(value) ||
+            foreach (Employee item in _employees)
+            {
+                if (item.FirstName.ToLower().Contains(value) ||
                     item.LastName.ToLower().Contains(value) ||
                     item.Position.Title.ToLower().Contains(value) ||
                     item.Department.Name.ToLower().Contains(value) ||
                     item.PayrollAccount.AccountNumber.ToLower().Contains(value))
-                .ToList();
+                {
+                    result.Add(item);
+                }
+            }
+
+            return result;
         }
 
         public List<Project> SearchProjects(string keyword)
         {
+            List<Project> result = new List<Project>();
+
             if (string.IsNullOrWhiteSpace(keyword))
             {
-                return new List<Project>();
+                return result;
             }
 
             string value = keyword.Trim().ToLower();
 
-            return _projects.Where(item => item.Name.ToLower().Contains(value)).ToList();
+            foreach (Project item in _projects)
+            {
+                if (item.Name.ToLower().Contains(value))
+                {
+                    result.Add(item);
+                }
+            }
+
+            return result;
         }
 
         public List<string> SearchEverywhere(string keyword)
         {
+            List<string> result = new List<string>();
+
             if (string.IsNullOrWhiteSpace(keyword))
             {
-                return new List<string>();
+                return result;
             }
 
             string normalizedKeyword = keyword.Trim();
 
-            List<string> result = new List<string>();
+            List<Employee> foundEmployees = SearchEmployees(normalizedKeyword);
 
-            result.AddRange(SearchEmployees(normalizedKeyword).Select(item => $"Працівник: {item.GetFullName()}"));
-            result.AddRange(SearchProjects(normalizedKeyword).Select(item => $"Проєкт: {item.Name}"));
-            result.AddRange(_positions
-                .Where(item => item.Title.Contains(normalizedKeyword, StringComparison.OrdinalIgnoreCase))
-                .Select(item => $"Посада: {item.Title}"));
-            result.AddRange(_departments
-                .Where(item => item.Name.Contains(normalizedKeyword, StringComparison.OrdinalIgnoreCase))
-                .Select(item => $"Підрозділ: {item.Name}"));
+            foreach (Employee employee in foundEmployees)
+            {
+                result.Add("Працівник: " + employee.GetFullName());
+            }
+
+            List<Project> foundProjects = SearchProjects(normalizedKeyword);
+
+            foreach (Project project in foundProjects)
+            {
+                result.Add("Проєкт: " + project.Name);
+            }
+
+            foreach (Position position in _positions)
+            {
+                if (position.Title.IndexOf(
+                    normalizedKeyword,
+                    StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    result.Add("Посада: " + position.Title);
+                }
+            }
+
+            foreach (Department department in _departments)
+            {
+                if (department.Name.IndexOf(
+                    normalizedKeyword,
+                    StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    result.Add("Підрозділ: " + department.Name);
+                }
+            }
 
             return result;
         }
@@ -639,18 +806,23 @@
                 throw new ArgumentNullException(nameof(criteria));
             }
 
-            Employee? employee = _employees.FirstOrDefault(item =>
-                (string.IsNullOrWhiteSpace(criteria.LastName) ||
-                 item.LastName.Equals(criteria.LastName.Trim(), StringComparison.OrdinalIgnoreCase)) &&
-                (string.IsNullOrWhiteSpace(criteria.AccountNumber) ||
-                 item.PayrollAccount.AccountNumber.Equals(criteria.AccountNumber.Trim(), StringComparison.OrdinalIgnoreCase)));
-
-            if (employee == null)
+            foreach (Employee item in _employees)
             {
-                throw new InvalidOperationException("Працівника за вказаними критеріями не знайдено.");
+                bool lastNameMatches = string.IsNullOrWhiteSpace(criteria.LastName) ||
+                    item.LastName.Equals(criteria.LastName.Trim(), StringComparison.OrdinalIgnoreCase);
+
+                bool accountMatches = string.IsNullOrWhiteSpace(criteria.AccountNumber) ||
+                    item.PayrollAccount.AccountNumber.Equals(
+                        criteria.AccountNumber.Trim(),
+                        StringComparison.OrdinalIgnoreCase);
+
+                if (lastNameMatches && accountMatches)
+                {
+                    return item;
+                }
             }
 
-            return employee;
+            throw new InvalidOperationException("Працівника за вказаними критеріями не знайдено.");
         }
 
         public Department GetDepartmentByName(string name)
@@ -662,15 +834,15 @@
 
             string normalizedName = name.Trim();
 
-            Department? department = _departments.FirstOrDefault(d =>
-                d.Name.Equals(normalizedName, StringComparison.OrdinalIgnoreCase));
-
-            if (department == null)
+            foreach (Department department in _departments)
             {
-                throw new InvalidOperationException("Підрозділ не знайдено.");
+                if (department.Name.Equals(normalizedName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return department;
+                }
             }
 
-            return department;
+            throw new InvalidOperationException("Підрозділ не знайдено.");
         }
 
         public void UpdateEmployee(string accountNumber, int newExperience)
